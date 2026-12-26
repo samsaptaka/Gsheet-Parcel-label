@@ -137,55 +137,75 @@
     .quick-paste-box label { color: #166534; }
     .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 
-    /* --- Print-Only 4x4 A4 Landscape Grid --- */
+    /* --- Print-Only 2x2 A4 Landscape Grid --- */
     #print-area { display: none; }
 
     @media print {
       @page {
         size: A4 landscape;
-        margin: 5mm;
+        margin: 6mm;
       }
-      body { background: #fff; padding: 0; margin: 0; }
-      header, .container, .bottom-bar, .modal-backdrop { display: none !important; }
-      #print-area { display: block !important; width: 100%; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
+      header, .container, .bottom-bar, .modal-backdrop {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+      }
 
       .print-page {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        grid-template-rows: repeat(4, 1fr);
-        width: 287mm;  /* 297mm - 10mm margins */
-        height: 200mm; /* 210mm - 10mm margins */
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+        width: 100vw !important;
+        height: 98vh !important;
+        box-sizing: border-box;
         page-break-after: always;
-        border-collapse: collapse;
+        break-after: page;
+        overflow: hidden;
       }
-      .print-page:last-child { page-break-after: auto; }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
 
       .label-cell {
-        border: 0.5pt dashed #888;
-        padding: 4mm;
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: 0;
+        border: 0.5pt dashed #999;
+        padding: 8mm 10mm;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         overflow: hidden;
-        font-size: 9.5pt;
-        line-height: 1.3;
+        font-size: 13pt;
+        line-height: 1.4;
         color: #000;
       }
       .label-cell.empty {
-        border: 0.5pt dashed #d1d5db;
+        border: 0.5pt dashed #ddd;
       }
-      .label-to-title { font-weight: 700; font-size: 9pt; margin-bottom: 2px; }
-      .label-name { font-weight: 700; font-size: 10.5pt; margin-bottom: 2px; }
-      .label-address { white-space: pre-wrap; word-break: break-word; }
-      .label-phone { font-weight: 700; margin-top: 4px; }
+      .label-to-title { font-weight: 400; font-size: 13pt; margin-bottom: 4px; }
+      .label-name { font-weight: 700; font-size: 15pt; margin-bottom: 2px; }
+      .label-address { white-space: pre-wrap; word-break: break-word; font-size: 13pt; }
+      .label-phone { font-weight: 700; font-size: 13pt; margin-top: 6px; }
       .label-from {
-        border-top: 0.5pt solid #ccc;
-        padding-top: 2mm;
-        margin-top: 2mm;
-        font-size: 7.5pt;
-        color: #333;
+        padding-top: 4mm;
+        margin-top: 4mm;
+        font-size: 12pt;
+        color: #000;
         white-space: pre-wrap;
-        line-height: 1.25;
+        line-height: 1.35;
       }
     }
   </style>
@@ -226,7 +246,7 @@
       <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">
         <span id="selectedLabel">0 selected</span>
       </div>
-      <button class="btn-success" id="btnPrint">🖨 Print 4×4 Grid</button>
+      <button class="btn-success" id="btnPrint">🖨 Print 2×2 Grid</button>
     </div>
   </div>
 
@@ -335,7 +355,7 @@
 
     // Populate start slot 1..16
     const startSlotEl = document.getElementById("startSlot");
-    for (let i = 1; i <= 16; i++) {
+    for (let i = 1; i <= 4; i++) {
       const opt = document.createElement("option");
       opt.value = i;
       opt.textContent = i === 1 ? "Slot 1 (Fresh Sheet)" : `Slot ${i} (Reuse Sheet)`;
@@ -624,7 +644,7 @@
       fetchCustomers();
     });
 
-    // Build 4x4 Grid + Auto-bump order_count + Trigger Print
+    // Build 2x2 Grid + Auto-bump order_count + Trigger Print
     document.getElementById("btnPrint").addEventListener("click", async () => {
       const picked = customers.filter(c => selectedIds.has(c.customer_id));
       if (!picked.length) {
@@ -638,14 +658,14 @@
       for (let i = 1; i < startSlot; i++) slots.push(null);
       picked.forEach(c => slots.push(c));
       // Pad final page to multiple of 16
-      while (slots.length % 16 !== 0) slots.push(null);
+      while (slots.length % 4 !== 0) slots.push(null);
 
       // Build print HTML pages
       const printArea = document.getElementById("print-area");
       let html = "";
-      for (let p = 0; p < slots.length; p += 16) {
+      for (let p = 0; p < slots.length; p += 4) {
         html += `<div class="print-page">`;
-        const pageSlots = slots.slice(p, p + 16);
+        const pageSlots = slots.slice(p, p + 4);
         pageSlots.forEach(c => {
           if (!c) {
             html += `<div class="label-cell empty"></div>`;
