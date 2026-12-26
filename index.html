@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Address Label Printer (4×4)</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: #e5e7eb;
+      --repeat-bg: #fef3c7;
+      --repeat-text: #92400e;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 100px; }
+
+    /* --- Header & Top Bar --- */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-top h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .header-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-success {
+      background: var(--success); color: #fff; border: none;
+      border-radius: 10px; padding: 11px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-danger {
+      background: #fee2e2; color: var(--danger); border: 1px solid #fecaca;
+      border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    .search-box {
+      width: 100%; margin-top: 10px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 10px; font-size: 15px; outline: none;
+    }
+    .search-box:focus { border-color: var(--primary); }
+
+    .filters {
+      display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .pill {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    /* --- List Area --- */
+    .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .status-banner {
+      font-size: 13px; color: var(--muted); text-align: center; padding: 10px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px; display: flex; gap: 12px; align-items: flex-start;
+      transition: border-color 0.15s;
+    }
+    .card.selected { border-color: var(--primary); background: #eff6ff; }
+    .card input[type="checkbox"] {
+      width: 22px; height: 22px; margin-top: 2px; accent-color: var(--primary); flex-shrink: 0;
+    }
+    .card-body { flex: 1; min-width: 0; cursor: pointer; }
+    .card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+    .card-name { font-weight: 700; font-size: 15px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    }
+    .badge-repeat { background: var(--repeat-bg); color: var(--repeat-text); }
+    .badge-new { background: #e5e7eb; color: #374151; }
+    .badge-from { background: #ede9fe; color: #6d28d9; }
+    .card-meta { font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .card-actions { display: flex; flex-direction: column; gap: 6px; }
+
+    /* --- Bottom Print Bar --- */
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 25;
+      background: var(--card); border-top: 1px solid var(--border);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .slot-wrap { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+    .slot-wrap select {
+      padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; font-weight: 600; background: #fff; color: var(--text);
+    }
+
+    /* --- Modals --- */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 640px) { .modal-backdrop { align-items: center; } }
+
+    .modal {
+      background: #fff; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      border-radius: 16px 16px 0 0; padding: 18px 16px 24px;
+    }
+    @media (min-width: 640px) { .modal { border-radius: 16px; } }
+
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    }
+    .modal-header h2 { margin: 0; font-size: 18px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field textarea {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; font-family: inherit;
+    }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .quick-paste-box {
+      background: #f0fdf4; border: 1px dashed #86efac; border-radius: 10px; padding: 10px; margin-bottom: 14px;
+    }
+    .quick-paste-box label { color: #166534; }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+
+    /* --- Print-Only 4x4 A4 Landscape Grid --- */
+    #print-area { display: none; }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      body { background: #fff; padding: 0; margin: 0; }
+      header, .container, .bottom-bar, .modal-backdrop { display: none !important; }
+      #print-area { display: block !important; width: 100%; }
+
+      .print-page {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        width: 287mm;  /* 297mm - 10mm margins */
+        height: 200mm; /* 210mm - 10mm margins */
+        page-break-after: always;
+        border-collapse: collapse;
+      }
+      .print-page:last-child { page-break-after: auto; }
+
+      .label-cell {
+        border: 0.5pt dashed #888;
+        padding: 4mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        font-size: 9.5pt;
+        line-height: 1.3;
+        color: #000;
+      }
+      .label-cell.empty {
+        border: 0.5pt dashed #d1d5db;
+      }
+      .label-to-title { font-weight: 700; font-size: 9pt; margin-bottom: 2px; }
+      .label-name { font-weight: 700; font-size: 10.5pt; margin-bottom: 2px; }
+      .label-address { white-space: pre-wrap; word-break: break-word; }
+      .label-phone { font-weight: 700; margin-top: 4px; }
+      .label-from {
+        border-top: 0.5pt solid #ccc;
+        padding-top: 2mm;
+        margin-top: 2mm;
+        font-size: 7.5pt;
+        color: #333;
+        white-space: pre-wrap;
+        line-height: 1.25;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <h1>Label Printer</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnRefresh" title="Sync from Google Sheet">↻ Sync</button>
+        <button class="icon-btn" id="btnSettings">⚙ Settings</button>
+        <button class="btn-primary" id="btnAdd">+ Add</button>
+      </div>
+    </div>
+    <input type="search" id="searchInput" class="search-box" placeholder="Search name, phone, city, pincode..." />
+    <div class="filters">
+      <button class="pill active" data-filter="all">All (<span id="countAll">0</span>)</button>
+      <button class="pill" data-filter="Repeat">★ Repeat (<span id="countRepeat">0</span>)</button>
+      <button class="pill" data-filter="One-Time">One-Time (<span id="countOneTime">0</span>)</button>
+      <button class="pill" data-filter="selected">Selected (<span id="countSelected">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="status-banner">Loading customers...</div>
+    <div id="customerList"></div>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="slot-wrap">
+      <label for="startSlot">Start on slot:</label>
+      <select id="startSlot">
+        <!-- Populated 1..16 -->
+      </select>
+    </div>
+    <div style="text-align: right; flex: 1;">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">
+        <span id="selectedLabel">0 selected</span>
+      </div>
+      <button class="btn-success" id="btnPrint">🖨 Print 4×4 Grid</button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Customer Modal -->
+  <div class="modal-backdrop" id="customerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add New Customer</h2>
+        <button class="icon-btn" id="btnCloseCustomer">✕</button>
+      </div>
+
+      <div class="quick-paste-box" id="quickPasteWrap">
+        <label for="quickPaste">Quick Paste (WhatsApp message)</label>
+        <textarea id="quickPaste" rows="3" placeholder="Paste full WhatsApp address here to auto-fill below..."></textarea>
+        <button type="button" class="btn-primary" style="margin-top:6px; width:100%;" id="btnParsePaste">Auto-Fill Fields Below</button>
+      </div>
+
+      <form id="customerForm">
+        <input type="hidden" id="fId" />
+        <div class="field">
+          <label>Name *</label>
+          <input type="text" id="fName" required placeholder="Customer full name" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Phone (10 digits)</label>
+            <input type="tel" id="fPhone" placeholder="9876543210" />
+          </div>
+          <div class="field">
+            <label>Pincode (6 digits)</label>
+            <input type="text" id="fPincode" placeholder="600001" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Street / Door No. / Landmark *</label>
+          <textarea id="fAddress" rows="2" required placeholder="Plot No. 32, Ram Nagar..."></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>City / District</label>
+            <input type="text" id="fCity" placeholder="Tirunelveli" />
+          </div>
+          <div class="field">
+            <label>State</label>
+            <input type="text" id="fState" placeholder="Tamil Nadu" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Order Count</label>
+            <input type="number" id="fCount" min="1" value="1" />
+          </div>
+          <div class="field">
+            <label>Last Printed</label>
+            <input type="text" id="fLastPrinted" readonly style="background:#f9fafb; color:#6b7280;" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Custom "From" Address (Optional — leave blank for default shop address)</label>
+          <textarea id="fCustomFrom" rows="2" placeholder="Only fill this for the rare 2% override..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-danger" id="btnDeleteCustomer" style="display:none; margin-right:auto;">Delete</button>
+          <button type="button" class="icon-btn" id="btnCancelCustomer">Cancel</button>
+          <button type="submit" class="btn-primary" id="btnSaveCustomer">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="icon-btn" id="btnCloseSettings">✕</button>
+      </div>
+      <div class="field">
+        <label>Google Apps Script Web App URL (ends in /exec)</label>
+        <input type="url" id="sApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label>Secret PIN</label>
+        <input type="password" id="sPin" placeholder="Your 4-6 digit PIN" />
+      </div>
+      <div class="field">
+        <label>Default Shop "From" Address (printed on labels)</label>
+        <textarea id="sDefaultFrom" rows="3" placeholder="From,&#10;Iniya’s Jewellery Collections&#10;Ph: 9876543210"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="btnSaveSettings">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Print Container -->
+  <div id="print-area"></div>
+
+  <script>
+    const STORAGE_KEY = "label_printer_settings_v1";
+    let settings = loadSettings();
+    let customers = [];
+    let selectedIds = new Set();
+    let activeFilter = "all";
+
+    // Populate start slot 1..16
+    const startSlotEl = document.getElementById("startSlot");
+    for (let i = 1; i <= 16; i++) {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = i === 1 ? "Slot 1 (Fresh Sheet)" : `Slot ${i} (Reuse Sheet)`;
+      startSlotEl.appendChild(opt);
+    }
+
+    function loadSettings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+          apiUrl: "",
+          pin: "",
+          defaultFrom: "From,\nIniya’s Jewellery Collections\nPh: 9876543210"
+        };
+      } catch {
+        return { apiUrl: "", pin: "", defaultFrom: "" };
+      }
+    }
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusBanner").textContent = msg;
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(settings.apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, // Avoids CORS preflight on GitHub Pages
+        body: JSON.stringify({ ...payload, pin: settings.pin })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function fetchCustomers() {
+      if (!settings.apiUrl || !settings.pin) {
+        setStatus("Tap ⚙ Settings to enter your Google Apps Script URL and PIN.");
+        openSettings();
+        return;
+      }
+      setStatus("Syncing with Google Sheet...");
+      try {
+        const data = await apiPost({ action: "list" });
+        customers = data.customers || [];
+        // Keep only selected IDs that still exist
+        const validIds = new Set(customers.map(c => c.customer_id));
+        selectedIds = new Set([...selectedIds].filter(id => validIds.has(id)));
+        render();
+        setStatus(customers.length ? `${customers.length} customers synced.` : "No customers yet. Tap + Add.");
+      } catch (err) {
+        setStatus("Sync failed: " + err.message);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      const repeatCount = customers.filter(c => c.customer_type === "Repeat").length;
+      const oneTimeCount = customers.length - repeatCount;
+      document.getElementById("countAll").textContent = customers.length;
+      document.getElementById("countRepeat").textContent = repeatCount;
+      document.getElementById("countOneTime").textContent = oneTimeCount;
+      document.getElementById("countSelected").textContent = selectedIds.size;
+      document.getElementById("selectedLabel").textContent = `${selectedIds.size} selected`;
+
+      const filtered = customers.filter(c => {
+        if (activeFilter === "Repeat" && c.customer_type !== "Repeat") return false;
+        if (activeFilter === "One-Time" && c.customer_type !== "One-Time") return false;
+        if (activeFilter === "selected" && !selectedIds.has(c.customer_id)) return false;
+        if (!q) return true;
+        const hay = `${c.name} ${c.phone} ${c.address_line} ${c.city} ${c.state} ${c.pincode}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const listEl = document.getElementById("customerList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="status-banner">No matching customers.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const isSel = selectedIds.has(c.customer_id);
+        const badgeClass = c.customer_type === "Repeat" ? "badge-repeat" : "badge-new";
+        const badgeText = c.customer_type === "Repeat" ? `★ Repeat (${c.order_count})` : `One-Time (${c.order_count})`;
+        const customFromBadge = c.custom_from ? `<span class="badge badge-from">Custom From</span>` : "";
+        const loc = [c.city, c.state, c.pincode].filter(Boolean).join(", ");
+        return `
+          <div class="card ${isSel ? "selected" : ""}" data-id="${escapeHtml(c.customer_id)}">
+            <input type="checkbox" ${isSel ? "checked" : ""} data-toggle="${escapeHtml(c.customer_id)}" />
+            <div class="card-body" data-toggle="${escapeHtml(c.customer_id)}">
+              <div class="card-title-row">
+                <span class="card-name">${escapeHtml(c.name || "(No Name)")}</span>
+                <span class="badge ${badgeClass}">${badgeText}</span>
+                ${customFromBadge}
+              </div>
+              <div class="card-meta">
+                ${escapeHtml(c.address_line)}${loc ? "<br/>" + escapeHtml(loc) : ""}
+                ${c.phone ? "<br/>Ph: " + escapeHtml(c.phone) : ""}
+                ${c.last_printed ? ` · Last printed: ${escapeHtml(c.last_printed)}` : ""}
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="icon-btn" data-edit="${escapeHtml(c.customer_id)}">Edit</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Event delegation for customer list
+    document.getElementById("customerList").addEventListener("click", (e) => {
+      const editId = e.target.getAttribute("data-edit");
+      if (editId) {
+        const cust = customers.find(c => c.customer_id === editId);
+        if (cust) openCustomerModal(cust);
+        return;
+      }
+      const toggleEl = e.target.closest("[data-toggle]");
+      if (toggleEl) {
+        const id = toggleEl.getAttribute("data-toggle");
+        if (selectedIds.has(id)) selectedIds.delete(id);
+        else selectedIds.add(id);
+        render();
+      }
+    });
+
+    // Filters & Search
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        render();
+      });
+    });
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("btnRefresh").addEventListener("click", fetchCustomers);
+
+    // Quick Paste Parser (WhatsApp Indian address friendly)
+    document.getElementById("btnParsePaste").addEventListener("click", () => {
+      const raw = document.getElementById("quickPaste").value.trim();
+      if (!raw) return;
+
+      // Extract 10-digit Indian phone
+      let phone = "";
+      const phoneMatch = raw.match(/(?:\+91[\s-]?)?([6-9]\d{9})\b/);
+      if (phoneMatch) phone = phoneMatch[1];
+
+      // Extract 6-digit pincode
+      let pincode = "";
+      const pinMatch = raw.match(/\b(\d{6})\b/);
+      if (pinMatch) pincode = pinMatch[1];
+
+      // Clean lines
+      let lines = raw
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean)
+        .filter(l => !/^to\s*[,:]?$/i.test(l));
+
+      // Remove standalone phone/label lines from address pool
+      let cleanedLines = lines.map(l => {
+        let s = l;
+        if (phone) s = s.replace(/(?:ph|phone|mob|mobile|cell)?\s*[:\-]?\s*(?:\+91[\s-]?)?[6-9]\d{9}/gi, "").trim();
+        return s.replace(/^[,.\-:\s]+|[,.\-:\s]+$/g, "");
+      }).filter(Boolean);
+
+      const name = cleanedLines.shift() || "";
+      const addressLine = cleanedLines.join(", ");
+
+      if (name) document.getElementById("fName").value = name.replace(/^to\s*[,:]\s*/i, "");
+      if (phone) document.getElementById("fPhone").value = phone;
+      if (pincode) document.getElementById("fPincode").value = pincode;
+      if (addressLine) document.getElementById("fAddress").value = addressLine;
+    });
+
+    // Customer Modal
+    const customerModal = document.getElementById("customerModal");
+    function openCustomerModal(cust = null) {
+      document.getElementById("customerForm").reset();
+      document.getElementById("quickPaste").value = "";
+      if (cust) {
+        document.getElementById("modalTitle").textContent = `Edit ${cust.name}`;
+        document.getElementById("fId").value = cust.customer_id;
+        document.getElementById("fName").value = cust.name;
+        document.getElementById("fPhone").value = cust.phone;
+        document.getElementById("fPincode").value = cust.pincode;
+        document.getElementById("fAddress").value = cust.address_line;
+        document.getElementById("fCity").value = cust.city;
+        document.getElementById("fState").value = cust.state;
+        document.getElementById("fCount").value = cust.order_count || 1;
+        document.getElementById("fLastPrinted").value = cust.last_printed || "Never";
+        document.getElementById("fCustomFrom").value = cust.custom_from || "";
+        document.getElementById("btnDeleteCustomer").style.display = "inline-block";
+        document.getElementById("quickPasteWrap").style.display = "none";
+      } else {
+        document.getElementById("modalTitle").textContent = "Add New Customer";
+        document.getElementById("fId").value = "";
+        document.getElementById("fCount").value = 1;
+        document.getElementById("fLastPrinted").value = "Never";
+        document.getElementById("btnDeleteCustomer").style.display = "none";
+        document.getElementById("quickPasteWrap").style.display = "block";
+      }
+      customerModal.classList.add("open");
+    }
+    function closeCustomerModal() { customerModal.classList.remove("open"); }
+
+    document.getElementById("btnAdd").addEventListener("click", () => openCustomerModal(null));
+    document.getElementById("btnCloseCustomer").addEventListener("click", closeCustomerModal);
+    document.getElementById("btnCancelCustomer").addEventListener("click", closeCustomerModal);
+
+    document.getElementById("customerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("fId").value.trim();
+      const payloadData = {
+        customer_id: id,
+        name: document.getElementById("fName").value.trim(),
+        phone: document.getElementById("fPhone").value.trim(),
+        pincode: document.getElementById("fPincode").value.trim(),
+        address_line: document.getElementById("fAddress").value.trim(),
+        city: document.getElementById("fCity").value.trim(),
+        state: document.getElementById("fState").value.trim(),
+        order_count: Number(document.getElementById("fCount").value) || 1,
+        custom_from: document.getElementById("fCustomFrom").value.trim()
+      };
+
+      const saveBtn = document.getElementById("btnSaveCustomer");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+      try {
+        const res = await apiPost({ action: id ? "update" : "create", data: payloadData });
+        customers = res.customers || [];
+        render();
+        closeCustomerModal();
+        setStatus(id ? "Customer updated." : "Customer added.");
+      } catch (err) {
+        alert("Save failed: " + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Customer";
+      }
+    });
+
+    document.getElementById("btnDeleteCustomer").addEventListener("click", async () => {
+      const id = document.getElementById("fId").value.trim();
+      if (!id || !confirm("Delete this customer permanently from your Google Sheet?")) return;
+      try {
+        const res = await apiPost({ action: "delete", customer_id: id });
+        customers = res.customers || [];
+        selectedIds.delete(id);
+        render();
+        closeCustomerModal();
+        setStatus("Customer deleted.");
+      } catch (err) {
+        alert("Delete failed: " + err.message);
+      }
+    });
+
+    // Settings Modal
+    const settingsModal = document.getElementById("settingsModal");
+    function openSettings() {
+      document.getElementById("sApiUrl").value = settings.apiUrl || "";
+      document.getElementById("sPin").value = settings.pin || "";
+      document.getElementById("sDefaultFrom").value = settings.defaultFrom || "";
+      settingsModal.classList.add("open");
+    }
+    document.getElementById("btnSettings").addEventListener("click", openSettings);
+    document.getElementById("btnCloseSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
+    document.getElementById("btnSaveSettings").addEventListener("click", () => {
+      settings.apiUrl = document.getElementById("sApiUrl").value.trim();
+      settings.pin = document.getElementById("sPin").value.trim();
+      settings.defaultFrom = document.getElementById("sDefaultFrom").value;
+      saveSettings();
+      settingsModal.classList.remove("open");
+      fetchCustomers();
+    });
+
+    // Build 4x4 Grid + Auto-bump order_count + Trigger Print
+    document.getElementById("btnPrint").addEventListener("click", async () => {
+      const picked = customers.filter(c => selectedIds.has(c.customer_id));
+      if (!picked.length) {
+        alert("Select at least one customer to print.");
+        return;
+      }
+
+      const startSlot = parseInt(startSlotEl.value, 10) || 1;
+      const slots = [];
+      // Fill blank slots for paper reuse
+      for (let i = 1; i < startSlot; i++) slots.push(null);
+      picked.forEach(c => slots.push(c));
+      // Pad final page to multiple of 16
+      while (slots.length % 16 !== 0) slots.push(null);
+
+      // Build print HTML pages
+      const printArea = document.getElementById("print-area");
+      let html = "";
+      for (let p = 0; p < slots.length; p += 16) {
+        html += `<div class="print-page">`;
+        const pageSlots = slots.slice(p, p + 16);
+        pageSlots.forEach(c => {
+          if (!c) {
+            html += `<div class="label-cell empty"></div>`;
+            return;
+          }
+          const locParts = [c.city, c.state].filter(Boolean).join(", ");
+          const locLine = [locParts, c.pincode].filter(Boolean).join(" - ");
+          const fromText = c.custom_from ? c.custom_from : settings.defaultFrom;
+          html += `
+            <div class="label-cell">
+              <div>
+                <div class="label-to-title">To,</div>
+                <div class="label-name">${escapeHtml(c.name)}</div>
+                <div class="label-address">${escapeHtml(c.address_line)}${locLine ? "\n" + escapeHtml(locLine) : ""}</div>
+                ${c.phone ? `<div class="label-phone">Ph: ${escapeHtml(c.phone)}</div>` : ""}
+              </div>
+              ${fromText ? `<div class="label-from">${escapeHtml(fromText)}</div>` : ""}
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+      printArea.innerHTML = html;
+
+      // Trigger mobile print dialog
+      window.print();
+
+      // Auto-bump order_count in Google Sheet
+      try {
+        const res = await apiPost({
+          action: "bump_print",
+          customer_ids: picked.map(c => c.customer_id)
+        });
+        customers = res.customers || [];
+        render();
+        setStatus(`Updated order count for ${picked.length} printed label(s).`);
+      } catch (err) {
+        setStatus("Printed, but failed to bump order count: " + err.message);
+      }
+    });
+
+    // Boot
+    fetchCustomers();
+  </script>
+</body>
+</html>
