@@ -243,7 +243,7 @@
     <div class="slot-wrap">
       <label for="startSlot">Start on slot:</label>
       <select id="startSlot">
-        <!-- Populated 1..16 -->
+        <!-- Populated 1..4 -->
       </select>
     </div>
     <div style="text-align: right; flex: 1;">
@@ -341,6 +341,10 @@
         <label>Default Shop "From" Address (printed on labels)</label>
         <textarea id="sDefaultFrom" rows="3" placeholder="From,&#10;Iniya’s Jewellery Collections&#10;Ph: 9876543210"></textarea>
       </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+  <input type="checkbox" id="testModeToggle" />
+  <span>Test Mode</span>
+</label>
       <div class="modal-footer">
         <button type="button" class="btn-primary" id="btnSaveSettings">Save &amp; Sync</button>
       </div>
@@ -352,6 +356,52 @@
 
   <script>
     const STORAGE_KEY = "label_printer_settings_v1";
+  
+    //Test mode added
+    const URL_TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1";
+
+function isTestMode() {
+  const savedToggle = localStorage.getItem("test_mode") === "true";
+  return URL_TEST_MODE || savedToggle;
+}
+
+function updateTestBanner() {
+  let banner = document.getElementById("testModeBanner");
+  if (isTestMode()) {
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "testModeBanner";
+      banner.textContent = "TEST MODE — Using Test_Customers sheet";
+      banner.style.cssText =
+        "background:#d97706;color:#fff;text-align:center;padding:6px;font-weight:600;position:sticky;top:0;z-index:9999;";
+      document.body.prepend(banner);
+    }
+  } else if (banner) {
+    banner.remove();
+  }
+}
+
+// Run once on page load
+updateTestBanner();
+
+//End of Test mode
+
+//Test mode toggle
+const testToggle = document.getElementById("testModeToggle");
+if (testToggle) {
+  testToggle.checked = isTestMode();
+  // Lock checkbox ON if opened via ?test=1 so it's clear why it's active
+  testToggle.disabled = URL_TEST_MODE;
+
+  testToggle.addEventListener("change", () => {
+    localStorage.setItem("test_mode", String(testToggle.checked));
+    updateTestBanner();
+    // Re-fetch customers from the newly selected sheet (Live vs Test_Customers)
+    if (typeof fetchCustomers === "function") fetchCustomers();
+  });
+}
+//Test mode toggle end
+
     let settings = loadSettings();
     let customers = [];
     let selectedIds = new Set();
@@ -371,7 +421,7 @@
         return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
           apiUrl: "",
           pin: "",
-          defaultFrom: "From,\nIniya’s Jewellery Collections\nPh: 9876543210"
+          defaultFrom: "From,\nIniya’s Jewellery Collections\nPh: 9344634803"
         };
       } catch {
         return { apiUrl: "", pin: "", defaultFrom: "" };
@@ -390,7 +440,7 @@
       const res = await fetch(settings.apiUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" }, // Avoids CORS preflight on GitHub Pages
-        body: JSON.stringify({ ...payload, pin: settings.pin })
+        body: JSON.stringify({ ...payload, pin: settings.pin, test_mode: isTestMode() })
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || "Request failed");
