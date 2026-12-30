@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Address Label Printer (4×4)</title>
+  <title>Address Label Printer (2×2)</title>
   <style>
     :root {
       --bg: #f4f6f8;
@@ -42,6 +42,7 @@
       border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
     .btn-primary:active { background: var(--primary-dark); }
+    .btn-primary:disabled, .btn-success:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-success {
       background: var(--success); color: #fff; border: none;
       border-radius: 10px; padding: 11px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
@@ -51,18 +52,32 @@
       border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
 
+    /* --- Main Section Tabs --- */
+    .main-tabs {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px;
+    }
+    .main-tab {
+      border: 1px solid var(--border); background: #f9fafb; color: var(--muted);
+      border-radius: 8px; padding: 8px 6px; font-size: 12px; font-weight: 700;
+      text-align: center; cursor: pointer;
+    }
+    .main-tab.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+
     .search-box {
       width: 100%; margin-top: 10px; padding: 10px 12px;
-      border: 1px solid var(--border); border-radius: 10px; font-size: 15px; outline: none;
+      border: 1px solid var(--border); border-radius: 10px; font-size: 14px; outline: none;
+      background: #fff;
     }
     .search-box:focus { border-color: var(--primary); }
 
     .filters {
-      display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px;
+      display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px;
     }
     .pill {
       border: 1px solid var(--border); background: #fff; color: var(--text);
-      border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600;
+      border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600;
       white-space: nowrap; cursor: pointer;
     }
     .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
@@ -71,6 +86,10 @@
     .container { max-width: 720px; margin: 0 auto; padding: 12px; }
     .status-banner {
       font-size: 13px; color: var(--muted); text-align: center; padding: 10px;
+    }
+    .section-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 4px 0 8px; font-size: 13px; color: var(--muted);
     }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
@@ -135,7 +154,7 @@
       background: #f0fdf4; border: 1px dashed #86efac; border-radius: 10px; padding: 10px; margin-bottom: 14px;
     }
     .quick-paste-box label { color: #166534; }
-    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+    .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 
     /* --- Print-Only 2x2 A4 Landscape Grid --- */
     #print-area { display: none; }
@@ -146,13 +165,13 @@
         margin: 6mm;
       }
 
-      body > *:not(#print-area){
+      body > *:not(#print-area) {
         display: none !important;
       }
 
       html, body {
         width: 285mm;
-        height: 198mm;
+        height: 194mm;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
@@ -189,11 +208,11 @@
         box-sizing: border-box;
         width: 140mm;
         height: 97mm;
-        border: 0.5pt dashed #999;
         padding: 6mm 8mm;
+        border: none;
         display: flex;
         flex-direction: column;
-        justify-content: flex-start; /* Keeps From, right below To, */
+        justify-content: flex-start;
         gap: 4mm;
         overflow: hidden;
         font-size: 12pt;
@@ -201,22 +220,21 @@
         color: #000;
       }
       .label-cell.empty {
-        border: 0.5pt dashed #ddd;
+        border: none;
       }
-      .label-to-title { font-weight: 400; font-size: 12pt; margin-bottom: 2px; }
-      .label-name { font-weight: 700; font-size: 14pt; margin-bottom: 2px; }
-      .label-address { white-space: pre-wrap; word-break: break-word; font-size: 12pt; }
-      .label-phone { font-weight: 700; font-size: 12pt; margin-top: 4px; }
+      .label-to-title { font-weight: 400; font-size: 15pt; margin-bottom: 2px; }
+      .label-name { font-weight: 700; font-size: 17pt; margin-bottom: 2px; }
+      .label-address { white-space: pre-wrap; word-break: break-word; font-size: 15pt; }
+      .label-phone { font-weight: 700; font-size: 15pt; margin-top: 4px; }
       .label-from {
         padding-top: 2mm;
         margin-top: 2mm;
-        font-size: 11.5pt;
+        font-size: 15pt;
         color: #000;
         white-space: pre-wrap;
         line-height: 1.3;
         font-weight: 700;
       }
-
     }
   </style>
 </head>
@@ -231,26 +249,52 @@
         <button class="btn-primary" id="btnAdd">+ Add</button>
       </div>
     </div>
-    <input type="search" id="searchInput" class="search-box" placeholder="Search name, phone, city, pincode..." />
-    <div class="filters">
-      <button class="pill active" data-filter="all">All (<span id="countAll">0</span>)</button>
-      <button class="pill" data-filter="Repeat">★ Repeat (<span id="countRepeat">0</span>)</button>
-      <button class="pill" data-filter="One-Time">One-Time (<span id="countOneTime">0</span>)</button>
-      <button class="pill" data-filter="selected">Selected (<span id="countSelected">0</span>)</button>
+
+    <div class="main-tabs">
+      <button type="button" class="main-tab active" data-tab="all">All (<span id="tabCountAll">0</span>)</button>
+      <button type="button" class="main-tab" data-tab="selected">Selected (<span id="tabCountSelected">0</span>)</button>
+      <button type="button" class="main-tab" data-tab="history">History</button>
     </div>
   </header>
 
   <main class="container">
     <div id="statusBanner" class="status-banner">Loading customers...</div>
-    <div id="customerList"></div>
+
+    <!-- TAB 1: ALL CUSTOMERS -->
+    <section id="viewAll">
+      <input type="search" id="searchAll" class="search-box" placeholder="Search all customers (name, phone, city, pin)..." />
+      <div class="filters">
+        <button type="button" class="pill active" data-filter="all">All (<span id="countAll">0</span>)</button>
+        <button type="button" class="pill" data-filter="Repeat">★ Repeat (<span id="countRepeat">0</span>)</button>
+        <button type="button" class="pill" data-filter="One-Time">One-Time (<span id="countOneTime">0</span>)</button>
+      </div>
+      <div id="allList" style="margin-top:10px;"></div>
+    </section>
+
+    <!-- TAB 2: SELECTED FOR PRINT -->
+    <section id="viewSelected" style="display:none;">
+      <input type="search" id="searchSelected" class="search-box" placeholder="Search selected customers..." />
+      <div class="section-bar" style="margin-top:10px;">
+        <span><strong id="selectedQueueCount">0</strong> customer(s) in print queue</span>
+        <button type="button" class="icon-btn" id="btnClearSelected">Clear All</button>
+      </div>
+      <div id="selectedList"></div>
+    </section>
+
+    <!-- TAB 3: DAILY PRINT HISTORY -->
+    <section id="viewHistory" style="display:none;">
+      <div class="section-bar">
+        <label for="historyDate" style="font-weight:700; color:var(--text);">Select Date:</label>
+        <input type="date" id="historyDate" style="padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:14px;" />
+      </div>
+      <div id="historyList" style="margin-top:10px;"></div>
+    </section>
   </main>
 
   <div class="bottom-bar">
     <div class="slot-wrap">
       <label for="startSlot">Start on slot:</label>
-      <select id="startSlot">
-        <!-- Populated 1..4 -->
-      </select>
+      <select id="startSlot"></select>
     </div>
     <div style="text-align: right; flex: 1;">
       <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">
@@ -282,8 +326,8 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label>Phone (10 digits)</label>
-            <input type="tel" id="fPhone" placeholder="9876543210" />
+            <label>Phone (multiple separated by /)</label>
+            <input type="text" id="fPhone" placeholder="9876543210 / 9123456789" />
           </div>
           <div class="field">
             <label>Pincode (6 digits)</label>
@@ -322,7 +366,8 @@
         <div class="modal-footer">
           <button type="button" class="btn-danger" id="btnDeleteCustomer" style="display:none; margin-right:auto;">Delete</button>
           <button type="button" class="icon-btn" id="btnCancelCustomer">Cancel</button>
-          <button type="submit" class="btn-primary" id="btnSaveCustomer">Save Customer</button>
+          <button type="button" class="btn-primary" id="btnSaveOnly">Save</button>
+          <button type="button" class="btn-success" id="btnSaveAndSelect" style="padding:8px 12px; font-size:13px;">Save &amp; Select</button>
         </div>
       </form>
     </div>
@@ -345,14 +390,30 @@
       </div>
       <div class="field">
         <label>Default Shop "From" Address (printed on labels)</label>
-        <textarea id="sDefaultFrom" rows="3" placeholder="From,&#10;Iniya’s Jewellery Collections&#10;Ph: 9876543210"></textarea>
+        <textarea id="sDefaultFrom" rows="3" placeholder="From,&#10;Iniya’s Jewellery Collections&#10;Ph: 9344634803"></textarea>
       </div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:8px;">
-  <input type="checkbox" id="testModeToggle" />
-  <span>Test Mode</span>
-</label>
+        <input type="checkbox" id="testModeToggle" />
+        <span>Test Mode (Use Test_Customers sheet)</span>
+      </label>
       <div class="modal-footer">
         <button type="button" class="btn-primary" id="btnSaveSettings">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Confirmation Modal -->
+  <div class="modal-backdrop" id="confirmPrintModal">
+    <div class="modal" style="max-width:400px; text-align:center;">
+      <div class="modal-header" style="justify-content:center; margin-bottom:8px;">
+        <h2 style="font-size:18px;">Did it print?</h2>
+      </div>
+      <p id="confirmPrintText" style="font-size:14px; color:var(--muted); margin:0 0 18px; line-height:1.45;">
+        Confirm to update <strong>Last Printed</strong> and the repeat order count.
+      </p>
+      <div class="modal-footer" style="justify-content:center; gap:10px; margin-top:0;">
+        <button type="button" class="icon-btn" id="btnPrintNo" style="padding:10px 16px;">No, Just Reviewing</button>
+        <button type="button" class="btn-success" id="btnPrintYes" style="padding:10px 16px;">Yes, Printed</button>
       </div>
     </div>
   </div>
@@ -362,58 +423,174 @@
 
   <script>
     const STORAGE_KEY = "label_printer_settings_v1";
-  
-    //Test mode added
     const URL_TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1";
-
-function isTestMode() {
-  const savedToggle = localStorage.getItem("test_mode") === "true";
-  return URL_TEST_MODE || savedToggle;
-}
-
-function updateTestBanner() {
-  let banner = document.getElementById("testModeBanner");
-  if (isTestMode()) {
-    if (!banner) {
-      banner = document.createElement("div");
-      banner.id = "testModeBanner";
-      banner.textContent = "TEST MODE — Using Test_Customers sheet";
-      banner.style.cssText =
-        "background:#d97706;color:#fff;text-align:center;padding:6px;font-weight:600;position:sticky;top:0;z-index:9999;";
-      document.body.prepend(banner);
-    }
-  } else if (banner) {
-    banner.remove();
-  }
-}
-
-// Run once on page load
-updateTestBanner();
-
-//End of Test mode
-
-//Test mode toggle
-const testToggle = document.getElementById("testModeToggle");
-if (testToggle) {
-  testToggle.checked = isTestMode();
-  // Lock checkbox ON if opened via ?test=1 so it's clear why it's active
-  testToggle.disabled = URL_TEST_MODE;
-
-  testToggle.addEventListener("change", () => {
-    localStorage.setItem("test_mode", String(testToggle.checked));
-    updateTestBanner();
-    // Re-fetch customers from the newly selected sheet (Live vs Test_Customers)
-    if (typeof fetchCustomers === "function") fetchCustomers();
-  });
-}
-//Test mode toggle end
 
     let settings = loadSettings();
     let customers = [];
     let selectedIds = new Set();
+    let activeTab = "all";
     let activeFilter = "all";
 
-    // Populate start slot 1..16
+    // --- Static Pincode Prefix Fallback ---
+    const PIN_STATE_PREFIX = {
+      "11": "Delhi", "12": "Haryana", "13": "Haryana", "14": "Punjab", "15": "Punjab",
+      "16": "Chandigarh", "17": "Himachal Pradesh", "18": "Jammu & Kashmir", "19": "Jammu & Kashmir",
+      "20": "Uttar Pradesh", "21": "Uttar Pradesh", "22": "Uttar Pradesh", "23": "Uttar Pradesh",
+      "24": "Uttarakhand", "25": "Uttar Pradesh", "26": "Uttarakhand", "27": "Uttar Pradesh", "28": "Uttar Pradesh",
+      "30": "Rajasthan", "31": "Rajasthan", "32": "Rajasthan", "33": "Rajasthan", "34": "Rajasthan",
+      "36": "Gujarat", "37": "Gujarat", "38": "Gujarat", "39": "Gujarat",
+      "40": "Maharashtra", "41": "Maharashtra", "42": "Maharashtra", "43": "Maharashtra", "44": "Maharashtra",
+      "45": "Madhya Pradesh", "46": "Madhya Pradesh", "47": "Madhya Pradesh", "48": "Madhya Pradesh", "49": "Chhattisgarh",
+      "50": "Telangana", "51": "Andhra Pradesh", "52": "Andhra Pradesh", "53": "Andhra Pradesh",
+      "56": "Karnataka", "57": "Karnataka", "58": "Karnataka", "59": "Karnataka",
+      "60": "Tamil Nadu", "61": "Tamil Nadu", "62": "Tamil Nadu", "63": "Tamil Nadu", "64": "Tamil Nadu",
+      "67": "Kerala", "68": "Kerala", "69": "Kerala",
+      "70": "West Bengal", "71": "West Bengal", "72": "West Bengal", "73": "West Bengal", "74": "West Bengal",
+      "75": "Odisha", "76": "Odisha", "77": "Odisha",
+      "78": "Assam", "79": "North East", "80": "Bihar", "81": "Bihar", "82": "Jharkhand", "83": "Jharkhand", "84": "Bihar", "85": "Bihar"
+    };
+
+    function guessStateFromPin(pin) {
+      if (!pin || pin.length < 2) return "";
+      if (pin.startsWith("605")) return "Puducherry";
+      return PIN_STATE_PREFIX[pin.slice(0, 2)] || "";
+    }
+
+    async function lookupPincodeAPI(pin) {
+      if (!/^\d{6}$/.test(pin)) return null;
+      try {
+        const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+        const data = await res.json();
+        if (Array.isArray(data) && data[0]?.Status === "Success" && data[0].PostOffice?.length) {
+          const po = data[0].PostOffice[0];
+          return {
+            city: po.District || po.Block || po.Name || "",
+            state: po.State || ""
+          };
+        }
+      } catch {
+        // Silent fallback to static map
+      }
+      return null;
+    }
+
+    async function parseQuickPaste(rawText) {
+      let text = String(rawText || "").replace(/\r\n/g, "\n").trim();
+      if (!text) return null;
+
+      // 1. Extract ALL 10-digit Indian phone numbers
+      const phones = [];
+      const phoneRegex = /(?:\+?91[\s-]?)?([6-9]\d{4}[\s-]?\d{5}|[6-9]\d{9})\b/g;
+      for (const m of text.matchAll(phoneRegex)) {
+        const clean = m[1].replace(/\D/g, "");
+        if (clean.length === 10 && !phones.includes(clean)) phones.push(clean);
+      }
+      const phone = phones.join(" / ");
+
+      // 2. Extract 6-digit Pincode
+      const pinMatch = text.match(/(?:pin\s*code|pincode|pin)?\s*[:.,-]?\s*\b([1-8]\d{5})\b/i);
+      const pincode = pinMatch ? pinMatch[1] : "";
+
+      // 3. Extract explicit DIST / CITY and STATE labels
+      let city = "";
+      let state = "";
+      const distMatch = text.match(/(?:^|\n|,)\s*(?:dist(?:rict)?|city)\s*[:.-]\s*([^\n,]+)/i);
+      if (distMatch) city = distMatch[1].trim().replace(/\.+$/, "");
+
+      const stateMatch = text.match(/(?:^|\n|,)\s*state\s*[:.-]\s*([^\n,]+)/i);
+      if (stateMatch) state = stateMatch[1].trim().replace(/\.+$/, "");
+
+      // 4. Extract Name
+      let name = "";
+      const nameLabelMatch = text.match(/(?:^|\n)\s*(?:name|to)\s*[:.-]\s*([^\n]+)/i);
+      if (nameLabelMatch) {
+        name = nameLabelMatch[1].trim().replace(/\.+$/, "");
+      } else {
+        const firstLine = text.split("\n")[0].trim();
+        if (firstLine && firstLine.length < 40 && !/\d{5,}/.test(firstLine)) {
+          name = firstLine.replace(/^\d+[\s.)]+/, "").trim();
+        }
+      }
+
+      // 5. Clean out extracted tokens for address_line
+      let addressLines = text
+        .split("\n")
+        .map(l => l.trim())
+        .filter(Boolean)
+        .filter(l => {
+          if (/^(?:name|to)\s*[:.-]/i.test(l)) return false;
+          if (/^(?:dist(?:rict)?|state|pin\s*code|pincode|pin|pn\.?\s*no|ph\.?\s*no|phone|mob|mobile|contact(?:\s*number)?)\s*[:.,-]/i.test(l)) return false;
+          return true;
+        })
+        .map(l => l
+          .replace(/^\d+\.\s*(?=[A-Za-z])/, "")
+          .replace(/,?\s*(?:contact(?:\s*number)?|ph\.?\s*no|pn\.?\s*no|phone|mob|mobile)\s*[:.,-]?\s*(?:\+?91[\s-]?)?[6-9\d\s/-]+$/i, "")
+          .replace(phoneRegex, "")
+          .replace(pincode ? new RegExp(`\\b${pincode}\\b`, "g") : /$^/, "")
+          .replace(/^[,.\s/-]+|[,.\s/-]+$/g, "")
+          .trim()
+        )
+        .filter(Boolean);
+
+      if (name && addressLines.length && addressLines[0].toLowerCase() === name.toLowerCase()) {
+        addressLines.shift();
+      }
+
+      let address_line = addressLines.join(", ").replace(/,\s*,+/g, ", ").replace(/^[,.\s]+|[,.\s]+$/g, "");
+
+      // 6. Auto-fill District/City & State from India Post API (fallback to static map)
+      if (pincode) {
+        const apiData = await lookupPincodeAPI(pincode);
+        if (apiData) {
+          if (!city) city = apiData.city;
+          if (!state) state = apiData.state;
+        } else if (!state) {
+          state = guessStateFromPin(pincode);
+        }
+      }
+
+      if (city) {
+        const cityEndRegex = new RegExp(`[,\\s]+${city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i");
+        address_line = address_line.replace(cityEndRegex, "").trim();
+      }
+
+      return { name, phone, address_line, city, state, pincode };
+    }
+
+    // --- Test Mode ---
+    function isTestMode() {
+      return URL_TEST_MODE || localStorage.getItem("test_mode") === "true";
+    }
+
+    function updateTestBanner() {
+      let banner = document.getElementById("testModeBanner");
+      if (isTestMode()) {
+        if (!banner) {
+          banner = document.createElement("div");
+          banner.id = "testModeBanner";
+          banner.textContent = "TEST MODE — Using Test_Customers sheet";
+          banner.style.cssText =
+            "background:#d97706;color:#fff;text-align:center;padding:6px;font-weight:600;position:sticky;top:0;z-index:9999;";
+          document.body.prepend(banner);
+        }
+      } else if (banner) {
+        banner.remove();
+      }
+    }
+    updateTestBanner();
+
+    const testToggle = document.getElementById("testModeToggle");
+    if (testToggle) {
+      testToggle.checked = isTestMode();
+      testToggle.disabled = URL_TEST_MODE;
+      testToggle.addEventListener("change", () => {
+        localStorage.setItem("test_mode", String(testToggle.checked));
+        updateTestBanner();
+        fetchCustomers();
+      });
+    }
+
+    // Populate start slot 1..4
     const startSlotEl = document.getElementById("startSlot");
     for (let i = 1; i <= 4; i++) {
       const opt = document.createElement("option");
@@ -421,6 +598,10 @@ if (testToggle) {
       opt.textContent = i === 1 ? "Slot 1 (Fresh Sheet)" : `Slot ${i} (Reuse Sheet)`;
       startSlotEl.appendChild(opt);
     }
+
+    // Default History Date to Today
+    const historyDateEl = document.getElementById("historyDate");
+    historyDateEl.value = new Date().toISOString().slice(0, 10);
 
     function loadSettings() {
       try {
@@ -442,10 +623,24 @@ if (testToggle) {
       document.getElementById("statusBanner").textContent = msg;
     }
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function matchesQuery(c, q) {
+      if (!q) return true;
+      const hay = `${c.name} ${c.phone} ${c.address_line} ${c.city} ${c.state} ${c.pincode}`.toLowerCase();
+      return hay.includes(q);
+    }
+
     async function apiPost(payload) {
       const res = await fetch(settings.apiUrl, {
         method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" }, // Avoids CORS preflight on GitHub Pages
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ ...payload, pin: settings.pin, test_mode: isTestMode() })
       });
       const data = await res.json();
@@ -463,94 +658,139 @@ if (testToggle) {
       try {
         const data = await apiPost({ action: "list" });
         customers = data.customers || [];
-        // Keep only selected IDs that still exist
         const validIds = new Set(customers.map(c => c.customer_id));
         selectedIds = new Set([...selectedIds].filter(id => validIds.has(id)));
-        render();
+        renderAll();
         setStatus(customers.length ? `${customers.length} customers synced.` : "No customers yet. Tap + Add.");
       } catch (err) {
         setStatus("Sync failed: " + err.message);
       }
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function renderCardHtml(c, isSel) {
+      const badgeClass = c.customer_type === "Repeat" ? "badge-repeat" : "badge-new";
+      const badgeText = c.customer_type === "Repeat" ? `★ Repeat (${c.order_count})` : `One-Time (${c.order_count})`;
+      const customFromBadge = c.custom_from ? `<span class="badge badge-from">Custom From</span>` : "";
+      const loc = [c.city, c.state, c.pincode].filter(Boolean).join(", ");
+      return `
+        <div class="card ${isSel ? "selected" : ""}" data-id="${escapeHtml(c.customer_id)}">
+          <input type="checkbox" ${isSel ? "checked" : ""} data-toggle="${escapeHtml(c.customer_id)}" />
+          <div class="card-body" data-toggle="${escapeHtml(c.customer_id)}">
+            <div class="card-title-row">
+              <span class="card-name">${escapeHtml(c.name || "(No Name)")}</span>
+              <span class="badge ${badgeClass}">${badgeText}</span>
+              ${customFromBadge}
+            </div>
+            <div class="card-meta">
+              ${escapeHtml(c.address_line)}${loc ? "<br/>" + escapeHtml(loc) : ""}
+              ${c.phone ? "<br/>Ph: " + escapeHtml(c.phone) : ""}
+              ${c.last_printed ? ` · Last printed: ${escapeHtml(String(c.last_printed).slice(0, 10))}` : ""}
+            </div>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="icon-btn" data-edit="${escapeHtml(c.customer_id)}">Edit</button>
+          </div>
+        </div>
+      `;
     }
 
-    function render() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-
+    function renderAll() {
       const repeatCount = customers.filter(c => c.customer_type === "Repeat").length;
       const oneTimeCount = customers.length - repeatCount;
+
+      document.getElementById("tabCountAll").textContent = customers.length;
+      document.getElementById("tabCountSelected").textContent = selectedIds.size;
       document.getElementById("countAll").textContent = customers.length;
       document.getElementById("countRepeat").textContent = repeatCount;
       document.getElementById("countOneTime").textContent = oneTimeCount;
-      document.getElementById("countSelected").textContent = selectedIds.size;
+      document.getElementById("selectedQueueCount").textContent = selectedIds.size;
       document.getElementById("selectedLabel").textContent = `${selectedIds.size} selected`;
 
+      renderAllCustomersList();
+      renderSelectedList();
+      renderHistoryList();
+    }
+
+    function renderAllCustomersList() {
+      const q = document.getElementById("searchAll").value.trim().toLowerCase();
       const filtered = customers.filter(c => {
         if (activeFilter === "Repeat" && c.customer_type !== "Repeat") return false;
         if (activeFilter === "One-Time" && c.customer_type !== "One-Time") return false;
-        if (activeFilter === "selected" && !selectedIds.has(c.customer_id)) return false;
-        if (!q) return true;
-        const hay = `${c.name} ${c.phone} ${c.address_line} ${c.city} ${c.state} ${c.pincode}`.toLowerCase();
-        return hay.includes(q);
+        return matchesQuery(c, q);
       });
-
-      const listEl = document.getElementById("customerList");
-      if (!filtered.length) {
-        listEl.innerHTML = `<div class="status-banner">No matching customers.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(c => {
-        const isSel = selectedIds.has(c.customer_id);
-        const badgeClass = c.customer_type === "Repeat" ? "badge-repeat" : "badge-new";
-        const badgeText = c.customer_type === "Repeat" ? `★ Repeat (${c.order_count})` : `One-Time (${c.order_count})`;
-        const customFromBadge = c.custom_from ? `<span class="badge badge-from">Custom From</span>` : "";
-        const loc = [c.city, c.state, c.pincode].filter(Boolean).join(", ");
-        return `
-          <div class="card ${isSel ? "selected" : ""}" data-id="${escapeHtml(c.customer_id)}">
-            <input type="checkbox" ${isSel ? "checked" : ""} data-toggle="${escapeHtml(c.customer_id)}" />
-            <div class="card-body" data-toggle="${escapeHtml(c.customer_id)}">
-              <div class="card-title-row">
-                <span class="card-name">${escapeHtml(c.name || "(No Name)")}</span>
-                <span class="badge ${badgeClass}">${badgeText}</span>
-                ${customFromBadge}
-              </div>
-              <div class="card-meta">
-                ${escapeHtml(c.address_line)}${loc ? "<br/>" + escapeHtml(loc) : ""}
-                ${c.phone ? "<br/>Ph: " + escapeHtml(c.phone) : ""}
-                ${c.last_printed ? ` · Last printed: ${escapeHtml(c.last_printed)}` : ""}
-              </div>
-            </div>
-            <div class="card-actions">
-              <button class="icon-btn" data-edit="${escapeHtml(c.customer_id)}">Edit</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+      const el = document.getElementById("allList");
+      el.innerHTML = filtered.length
+        ? filtered.map(c => renderCardHtml(c, selectedIds.has(c.customer_id))).join("")
+        : `<div class="status-banner">No matching customers.</div>`;
     }
 
-    // Event delegation for customer list
-    document.getElementById("customerList").addEventListener("click", (e) => {
-      const editId = e.target.getAttribute("data-edit");
-      if (editId) {
-        const cust = customers.find(c => c.customer_id === editId);
-        if (cust) openCustomerModal(cust);
+    function renderSelectedList() {
+      const q = document.getElementById("searchSelected").value.trim().toLowerCase();
+      const allSelected = customers.filter(c => selectedIds.has(c.customer_id));
+      const filtered = allSelected.filter(c => matchesQuery(c, q));
+      const el = document.getElementById("selectedList");
+      if (!allSelected.length) {
+        el.innerHTML = `<div class="status-banner">No customers selected for print yet.</div>`;
         return;
       }
-      const toggleEl = e.target.closest("[data-toggle]");
-      if (toggleEl) {
-        const id = toggleEl.getAttribute("data-toggle");
-        if (selectedIds.has(id)) selectedIds.delete(id);
-        else selectedIds.add(id);
-        render();
-      }
+      el.innerHTML = filtered.length
+        ? filtered.map(c => renderCardHtml(c, true)).join("")
+        : `<div class="status-banner">No selected customers match your search.</div>`;
+    }
+
+  function normalizeDateStr(val) {
+  if (!val) return "";
+  const s = String(val).trim();
+  // Already plain YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return s.slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function renderHistoryList() {
+  const dateStr = historyDateEl.value || normalizeDateStr(new Date());
+  const printed = customers.filter(c => normalizeDateStr(c.last_printed) === dateStr);
+  const el = document.getElementById("historyList");
+  if (!printed.length) {
+    el.innerHTML = `<div class="status-banner">No prints on ${escapeHtml(dateStr)}.</div>`;
+    return;
+  }
+  el.innerHTML = printed.map(c => renderCardHtml(c, selectedIds.has(c.customer_id))).join("");
+}
+
+    // Main Tab Switching
+    document.querySelectorAll(".main-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".main-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        document.getElementById("viewAll").style.display = activeTab === "all" ? "block" : "none";
+        document.getElementById("viewSelected").style.display = activeTab === "selected" ? "block" : "none";
+        document.getElementById("viewHistory").style.display = activeTab === "history" ? "block" : "none";
+      });
+    });
+
+    // Event delegation for card clicks (All, Selected, and History lists)
+    ["allList", "selectedList", "historyList"].forEach(listId => {
+      document.getElementById(listId).addEventListener("click", (e) => {
+        const editId = e.target.getAttribute("data-edit");
+        if (editId) {
+          const cust = customers.find(c => c.customer_id === editId);
+          if (cust) openCustomerModal(cust);
+          return;
+        }
+        const toggleEl = e.target.closest("[data-toggle]");
+        if (toggleEl) {
+          const id = toggleEl.getAttribute("data-toggle");
+          if (selectedIds.has(id)) selectedIds.delete(id);
+          else selectedIds.add(id);
+          renderAll();
+        }
+      });
     });
 
     // Filters & Search
@@ -559,48 +799,38 @@ if (testToggle) {
         document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         activeFilter = btn.dataset.filter;
-        render();
+        renderAllCustomersList();
       });
     });
-    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("searchAll").addEventListener("input", renderAllCustomersList);
+    document.getElementById("searchSelected").addEventListener("input", renderSelectedList);
+    historyDateEl.addEventListener("change", renderHistoryList);
+    document.getElementById("btnClearSelected").addEventListener("click", () => {
+      selectedIds.clear();
+      renderAll();
+    });
     document.getElementById("btnRefresh").addEventListener("click", fetchCustomers);
 
-    // Quick Paste Parser (WhatsApp Indian address friendly)
-    document.getElementById("btnParsePaste").addEventListener("click", () => {
+    // Quick Paste Auto-Fill (with Multiple Phones + India Post Pincode API)
+    document.getElementById("btnParsePaste").addEventListener("click", async () => {
       const raw = document.getElementById("quickPaste").value.trim();
       if (!raw) return;
-
-      // Extract 10-digit Indian phone
-      let phone = "";
-      const phoneMatch = raw.match(/(?:\+91[\s-]?)?([6-9]\d{9})\b/);
-      if (phoneMatch) phone = phoneMatch[1];
-
-      // Extract 6-digit pincode
-      let pincode = "";
-      const pinMatch = raw.match(/\b(\d{6})\b/);
-      if (pinMatch) pincode = pinMatch[1];
-
-      // Clean lines
-      let lines = raw
-        .split(/\r?\n/)
-        .map(l => l.trim())
-        .filter(Boolean)
-        .filter(l => !/^to\s*[,:]?$/i.test(l));
-
-      // Remove standalone phone/label lines from address pool
-      let cleanedLines = lines.map(l => {
-        let s = l;
-        if (phone) s = s.replace(/(?:ph|phone|mob|mobile|cell)?\s*[:\-]?\s*(?:\+91[\s-]?)?[6-9]\d{9}/gi, "").trim();
-        return s.replace(/^[,.\-:\s]+|[,.\-:\s]+$/g, "");
-      }).filter(Boolean);
-
-      const name = cleanedLines.shift() || "";
-      const addressLine = cleanedLines.join(", ");
-
-      if (name) document.getElementById("fName").value = name.replace(/^to\s*[,:]\s*/i, "");
-      if (phone) document.getElementById("fPhone").value = phone;
-      if (pincode) document.getElementById("fPincode").value = pincode;
-      if (addressLine) document.getElementById("fAddress").value = addressLine;
+      const btn = document.getElementById("btnParsePaste");
+      btn.disabled = true;
+      btn.textContent = "Parsing & Looking up Pincode...";
+      try {
+        const parsed = await parseQuickPaste(raw);
+        if (!parsed) return;
+        if (parsed.name) document.getElementById("fName").value = parsed.name;
+        if (parsed.phone) document.getElementById("fPhone").value = parsed.phone;
+        if (parsed.pincode) document.getElementById("fPincode").value = parsed.pincode;
+        if (parsed.address_line) document.getElementById("fAddress").value = parsed.address_line;
+        if (parsed.city) document.getElementById("fCity").value = parsed.city;
+        if (parsed.state) document.getElementById("fState").value = parsed.state;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Auto-Fill Fields Below";
+      }
     });
 
     // Customer Modal
@@ -638,8 +868,13 @@ if (testToggle) {
     document.getElementById("btnCloseCustomer").addEventListener("click", closeCustomerModal);
     document.getElementById("btnCancelCustomer").addEventListener("click", closeCustomerModal);
 
-    document.getElementById("customerForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
+    async function saveCustomer(andSelect = false) {
+      const form = document.getElementById("customerForm");
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
       const id = document.getElementById("fId").value.trim();
       const payloadData = {
         customer_id: id,
@@ -653,22 +888,40 @@ if (testToggle) {
         custom_from: document.getElementById("fCustomFrom").value.trim()
       };
 
-      const saveBtn = document.getElementById("btnSaveCustomer");
-      saveBtn.disabled = true;
-      saveBtn.textContent = "Saving...";
+      const btnSave = document.getElementById("btnSaveOnly");
+      const btnSaveSel = document.getElementById("btnSaveAndSelect");
+      btnSave.disabled = true;
+      btnSaveSel.disabled = true;
+      (andSelect ? btnSaveSel : btnSave).textContent = "Saving...";
+
       try {
         const res = await apiPost({ action: id ? "update" : "create", data: payloadData });
         customers = res.customers || [];
-        render();
+        const savedId = id || res.customer_id;
+        if (andSelect && savedId) selectedIds.add(savedId);
+        renderAll();
         closeCustomerModal();
-        setStatus(id ? "Customer updated." : "Customer added.");
+        setStatus(
+          res.duplicate_updated
+            ? "Existing customer updated (matched by phone or name+pincode)."
+            : id
+              ? "Customer updated."
+              : andSelect
+                ? "Customer added and selected for print."
+                : "Customer added."
+        );
       } catch (err) {
         alert("Save failed: " + err.message);
       } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = "Save Customer";
+        btnSave.disabled = false;
+        btnSaveSel.disabled = false;
+        btnSave.textContent = "Save";
+        btnSaveSel.textContent = "Save & Select";
       }
-    });
+    }
+
+    document.getElementById("btnSaveOnly").addEventListener("click", () => saveCustomer(false));
+    document.getElementById("btnSaveAndSelect").addEventListener("click", () => saveCustomer(true));
 
     document.getElementById("btnDeleteCustomer").addEventListener("click", async () => {
       const id = document.getElementById("fId").value.trim();
@@ -677,7 +930,7 @@ if (testToggle) {
         const res = await apiPost({ action: "delete", customer_id: id });
         customers = res.customers || [];
         selectedIds.delete(id);
-        render();
+        renderAll();
         closeCustomerModal();
         setStatus("Customer deleted.");
       } catch (err) {
@@ -704,8 +957,12 @@ if (testToggle) {
       fetchCustomers();
     });
 
-    // Build 2x2 Grid + Auto-bump order_count + Trigger Print
+    // Build 2x2 Grid + Trigger Print + Same-day-deduped bump_print
     document.getElementById("btnPrint").addEventListener("click", async () => {
+      let pendingPrintIds = [];
+    const confirmPrintModal = document.getElementById("confirmPrintModal");
+
+    document.getElementById("btnPrint").addEventListener("click", () => {
       const picked = customers.filter(c => selectedIds.has(c.customer_id));
       if (!picked.length) {
         alert("Select at least one customer to print.");
@@ -714,13 +971,10 @@ if (testToggle) {
 
       const startSlot = parseInt(startSlotEl.value, 10) || 1;
       const slots = [];
-      // Fill blank slots for paper reuse
       for (let i = 1; i < startSlot; i++) slots.push(null);
       picked.forEach(c => slots.push(c));
-      // Pad final page to multiple of 16
       while (slots.length % 4 !== 0) slots.push(null);
 
-      // Build print HTML pages
       const printArea = document.getElementById("print-area");
       let html = "";
       for (let p = 0; p < slots.length; p += 4) {
@@ -750,21 +1004,52 @@ if (testToggle) {
       }
       printArea.innerHTML = html;
 
-      // Trigger mobile print dialog
+      // Remember which IDs were in this print batch, then open print preview
+      pendingPrintIds = picked.map(c => c.customer_id);
       window.print();
 
-      // Auto-bump order_count in Google Sheet
+      // Ask for confirmation after the print dialog closes
+      document.getElementById("confirmPrintText").innerHTML =
+        `Did <strong>${pendingPrintIds.length} label(s)</strong> print successfully?<br/>Tap <strong>Yes, Printed</strong> to update history and order count.`;
+      confirmPrintModal.classList.add("open");
+    });
+
+    document.getElementById("btnPrintNo").addEventListener("click", () => {
+      pendingPrintIds = [];
+      confirmPrintModal.classList.remove("open");
+      setStatus("Print canceled — no counts or history were updated.");
+    });
+
+    document.getElementById("btnPrintYes").addEventListener("click", async () => {
+      if (!pendingPrintIds.length) {
+        confirmPrintModal.classList.remove("open");
+        return;
+      }
+
+      const btnYes = document.getElementById("btnPrintYes");
+      const btnNo = document.getElementById("btnPrintNo");
+      btnYes.disabled = true;
+      btnNo.disabled = true;
+      btnYes.textContent = "Updating...";
+
       try {
         const res = await apiPost({
           action: "bump_print",
-          customer_ids: picked.map(c => c.customer_id)
+          customer_ids: pendingPrintIds
         });
         customers = res.customers || [];
-        render();
-        setStatus(`Updated order count for ${picked.length} printed label(s).`);
+        renderAll();
+        setStatus(`Updated print history & count for ${pendingPrintIds.length} label(s).`);
+        pendingPrintIds = [];
+        confirmPrintModal.classList.remove("open");
       } catch (err) {
-        setStatus("Printed, but failed to bump order count: " + err.message);
+        alert("Failed to update print status: " + err.message);
+      } finally {
+        btnYes.disabled = false;
+        btnNo.disabled = false;
+        btnYes.textContent = "Yes, Printed";
       }
+    });
     });
 
     // Boot
